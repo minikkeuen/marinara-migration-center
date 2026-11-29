@@ -8,6 +8,8 @@ TXT, Excel (`.xlsx`), JSON, JSONL 형식의 대화 기록을 Marinara 채팅으�
 
 캐릭터 선택 목록은 기존 배열 응답과 Marinara Engine 2.5.3의 페이지 응답을 지원합니다. Character-Lorebook 연결에는 공식 `embedded-lorebook/embed` 경로가 필요합니다.
 
+페이지 응답에서는 오프셋, 항목 수, 캐릭터 ID를 확인하며 최대 10,000페이지까지 조회합니다. 검증이나 조회가 실패하면 목록 전체를 불러오기 실패로 표시합니다.
+
 ## 주요 기능
 
 - TXT / XLSX / JSON / JSONL 채팅 Import
@@ -263,7 +265,7 @@ Import 전에 파싱된 메시지를 미리 확인할 수 있습니다.
 node --test marinara-migration-center-full/*-regression.mjs
 ```
 
-캐릭터 목록 페이지 처리, 메시지 저장 요청의 재시도, JSONL 파서, 메시지 정리를 모의 응답과 합성 데이터로 검증합니다.
+캐릭터 목록 페이지 처리와 비정상 응답 거부, 페이지 상한, 메시지 저장 요청의 재시도, JSONL 파서, 메시지 정리를 모의 응답과 합성 데이터로 검증합니다.
 
 ## Privacy
 
