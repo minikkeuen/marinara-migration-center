@@ -809,16 +809,24 @@
     return String(data?.name || row?.name || row?.comment || row?.id || "이름 없는 캐릭터");
   }
 
+  async function loadCharacters() {
+    let page = await apiRequest("/api/characters");
+    if (Array.isArray(page)) return page;
+
+    const characters = [];
+    while (Array.isArray(page?.items) && page.items.length > 0) {
+      characters.push(...page.items);
+      if (page.hasMore !== true) break;
+      page = await apiRequest(`/api/characters?offset=${characters.length}`);
+    }
+    return characters;
+  }
+
   async function loadChoices() {
-    const [charactersValue, personasValue] = await Promise.all([
-      apiRequest("/api/characters"),
+    const [characters, personasValue] = await Promise.all([
+      loadCharacters(),
       apiRequest("/api/characters/personas/list"),
     ]);
-    const characters = Array.isArray(charactersValue?.items)
-      ? charactersValue.items
-      : Array.isArray(charactersValue)
-        ? charactersValue
-        : [];
     const personas = Array.isArray(personasValue?.items)
       ? personasValue.items
       : Array.isArray(personasValue)
