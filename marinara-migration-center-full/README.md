@@ -4,9 +4,11 @@ Marinara Engine용 채팅 기록 Import 및 프롬프트 이식 확장 프로그
 
 TXT, Excel (`.xlsx`), JSON, JSONL 형식의 대화 기록을 Marinara 채팅으로 가져올 수 있으며, TXT 파일의 불필요한 메타데이터와 상태창 등을 Import 전에 정리할 수 있습니다.
 
-**Version 1.9.4**
+**Version 1.9.5**
 
 캐릭터 선택 목록은 기존 배열 응답과 Marinara Engine 2.5.3의 페이지 응답을 지원합니다. Character-Lorebook 연결에는 공식 `embedded-lorebook/embed` 경로가 필요합니다.
+
+AI 생성 요청은 엔진에 한 번만 전달하며 전송 재시도와 폴백은 엔진에 맡깁니다. Engine 2.5.5의 추가 모델 오류 정보를 지원하고, 이전 버전의 응답도 계속 처리합니다. JSON 자동 교정 및 일반 대화 가져오기·저장 재시도는 유지합니다.
 
 페이지 응답에서는 오프셋, 항목 수, 캐릭터 ID를 확인하며 최대 10,000페이지까지 조회합니다. 검증이나 조회가 실패하면 목록 전체를 불러오기 실패로 표시합니다.
 
@@ -45,7 +47,7 @@ TXT, Excel (`.xlsx`), JSON, JSONL 형식의 대화 기록을 Marinara 채팅으�
 
 ## 설치
 
-Full 배포 ZIP은 `marinara-migration-center-full-1.9.4.personal-extension.zip`입니다. 로컬 패키징 경로는 `/Users/min/Marinara-Dev/releases/marinara-migration-center-full-1.9.4.personal-extension.zip`입니다.
+Full 배포 ZIP은 `marinara-migration-center-full-1.9.5.personal-extension.zip`입니다. 로컬 패키징 경로는 `/Users/min/Marinara-Dev/releases/marinara-migration-center-full-1.9.5.personal-extension.zip`입니다.
 
 1. Marinara의 `.env`에 다음 설정을 추가합니다.
 
