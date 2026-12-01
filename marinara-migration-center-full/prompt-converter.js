@@ -337,8 +337,27 @@
           ? payload.error
           : `마리나라 API 요청이 실패했습니다 (${response.status}).`;
       const error = new Error(message);
-      error.status = response.status;
-      error.retryAfterMs = requestRetryCore.parseRetryAfter(response.headers?.get?.("Retry-After"));
+      if (path === "/api/generate/raw") {
+        // The HTTP response status belongs to the Engine, not the upstream provider.
+        error.httpStatus = response.status;
+        if (Number.isInteger(payload?.status) && payload.status >= 400 && payload.status <= 599) {
+          error.status = payload.status;
+        }
+        for (const key of [
+          "requestOutcomeUnknown", "permanentRejection", "retryable", "retryBudgetExhausted",
+          "compatibilityCorrectionAttempted", "fallbackAttempted",
+        ]) {
+          if (typeof payload?.[key] === "boolean") error[key] = payload[key];
+        }
+        if (Number.isFinite(payload?.retryAfterMs) && payload.retryAfterMs >= 0) {
+          error.retryAfterMs = payload.retryAfterMs;
+        } else {
+          error.retryAfterMs = requestRetryCore.parseRetryAfter(response.headers?.get?.("Retry-After"));
+        }
+      } else {
+        error.status = response.status;
+        error.retryAfterMs = requestRetryCore.parseRetryAfter(response.headers?.get?.("Retry-After"));
+      }
       throw error;
     }
     return payload;
@@ -604,10 +623,6 @@
       state.status = status;
       state.statusMessage = message;
     };
-    const generationRequestScheduler = requestRetryCore.createRequestScheduler({
-      request: apiRequest,
-      minIntervalMs: 0,
-    });
 
     const refreshCostExchangeRate = async (force = false) => {
       if (state.costFxUpdating) return;
@@ -1950,7 +1965,8 @@
         : null;
       const parameters = core.buildGenerationParameters(state.settings);
       try {
-        const response = await generationRequestScheduler.run("/api/generate/raw", {
+        // One Raw request per generation; the Engine owns transport retries and fallback.
+        const response = await apiRequest("/api/generate/raw", {
           method: "POST",
           signal: controller.signal,
           body: {
@@ -1960,16 +1976,17 @@
             streaming: false,
             runId,
           },
-        }, {
-          onRetry: ({ delayMs, attempt }) => {
-            state.statusMessage = `요청 제한으로 ${Math.max(1, Math.ceil(delayMs / 1_000))}초 대기 후 재시도합니다 (${attempt}/${requestRetryCore.DEFAULT_MAX_RETRIES}).`;
-            render();
-          },
         });
         recordGenerationReceipt(response, task, activeConnectionId);
         return response;
       } catch (error) {
-        if (timedOut) throw new Error(`${timeoutSeconds}초 응답 제한을 초과해 분석을 중단했습니다.`);
+        if (timedOut) {
+          const timeoutError = new Error(`${timeoutSeconds}초 응답 제한을 초과해 분석을 중단했습니다.`, { cause: error });
+          timeoutError.name = "TimeoutError";
+          timeoutError.requestOutcomeUnknown = true;
+          timeoutError.retryable = false;
+          throw timeoutError;
+        }
         throw error;
       } finally {
         if (timeoutId !== null) hostMarinara.clearTimeout(timeoutId);

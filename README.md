@@ -4,5 +4,5 @@
 
 배포본은 [`marinara-migration-center-full/`](marinara-migration-center-full/)의 Full 버전입니다. Marinara Engine 2.5.3의 캐릭터 목록 전체 조회를 지원합니다.
 
-- 설치 ZIP: `marinara-migration-center-full-1.9.4.personal-extension.zip`
+- 설치 ZIP: `marinara-migration-center-full-1.9.5.personal-extension.zip`
 - [신규 설치, 기존 Full 업데이트 및 배포 안내](marinara-migration-center-full/README.md#설치)
