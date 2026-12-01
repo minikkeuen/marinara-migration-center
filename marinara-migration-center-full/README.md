@@ -1,12 +1,14 @@
 # 마리나라 이식 센터
 
-Marinara Engine용 채팅 기록 Import 확장 프로그램입니다.
+Marinara Engine용 채팅 기록 Import 및 프롬프트 이식 확장 프로그램입니다.
 
 TXT, Excel (`.xlsx`), JSON, JSONL 형식의 대화 기록을 Marinara 채팅으로 가져올 수 있으며, TXT 파일의 불필요한 메타데이터와 상태창 등을 Import 전에 정리할 수 있습니다.
 
-**Version 1.9.2**
+**Version 1.9.4**
 
-API/schema 기준 확인: Marinara Engine 2.4.4 소스. Character-Lorebook 연결에는 공식 `embedded-lorebook/embed` 경로가 필요합니다.
+캐릭터 선택 목록은 기존 배열 응답과 Marinara Engine 2.5.3의 페이지 응답을 지원합니다. Character-Lorebook 연결에는 공식 `embedded-lorebook/embed` 경로가 필요합니다.
+
+페이지 응답에서는 오프셋, 항목 수, 캐릭터 ID를 확인하며 최대 10,000페이지까지 조회합니다. 검증이나 조회가 실패하면 목록 전체를 불러오기 실패로 표시합니다.
 
 ## 주요 기능
 
@@ -43,6 +45,8 @@ API/schema 기준 확인: Marinara Engine 2.4.4 소스. Character-Lorebook 연�
 
 ## 설치
 
+Full 배포 ZIP은 `marinara-migration-center-full-1.9.4.personal-extension.zip`입니다. 로컬 패키징 경로는 `/Users/min/Marinara-Dev/releases/marinara-migration-center-full-1.9.4.personal-extension.zip`입니다.
+
 1. Marinara의 `.env`에 다음 설정을 추가합니다.
 
 ```env
@@ -50,10 +54,18 @@ ENABLE_EXTERNAL_EXTENSIONS=true
 ```
 
 2. **Settings > Advanced > Danger Zone**에서 타사 확장 Import를 허용합니다.
-3. **Settings > Addons > External Extensions**에서 배포 ZIP을 Import합니다.
-4. 표시되는 권한과 코드를 확인한 뒤 확장을 승인합니다.
+3. **Settings > Addons > External Extensions > Import Extension File**에서 Full 배포 ZIP을 선택합니다. 소스 폴더로 설치할 경우 **Import Extension Folder**에서 `marinara-migration-center-full/`을 선택합니다.
+4. 표시되는 권한과 코드를 확인한 뒤 **Review and Run**으로 승인합니다.
 5. Chats 화면에서 **마리나라 이식 센터** 아이콘을 누릅니다.
 6. 통합 화면에서 **대화 가져오기**, **프롬프트 이식**, **작업소**, **설정**을 선택합니다.
+
+기존 **마리나라 이식 센터**를 업데이트할 때는 같은 ZIP을 가져오고 동일 이름 확장의 업데이트 확인창에서 저장합니다. Engine은 기존 확장 항목을 갱신하므로 확장 ID와 설정, 작업 세션 및 Saved Draft가 유지됩니다. 업데이트 후 새 코드를 확인하고 다시 승인합니다.
+
+기존 독립 **Chat Transcript Importer** 설치본은 별도 항목으로 남습니다. 두 확장이 함께 활성화되어 있으면 **External Extensions**에서 독립 버전을 수동으로 비활성화할 수 있습니다.
+
+## 배포
+
+ZIP에는 `marinara-migration-center-full/` 아래 `manifest.json`, manifest의 `jsPath`·`cssPath`에 지정된 파일, `LICENSE`를 포함합니다. 릴리스 버전은 manifest의 `version`과 `config.version`, ZIP 이름의 버전을 맞춥니다.
 
 ## Prompt Conversion
 
@@ -245,11 +257,15 @@ Import 전에 파싱된 메시지를 미리 확인할 수 있습니다.
 - Import 후 Chats 목록에 새 채팅이 바로 표시되지 않으면 페이지를 새로고침하세요.
 - 특수한 TXT 형식은 Import 전에 미리보기와 정리 결과를 확인하는 것을 권장합니다.
 
-## 개발용 대량 Import fixture
+## 오프라인 회귀 검증
 
-`fixtures/generate-bulk-import-fixtures.mjs`는 기존 JSON Import가 받는 `{ "messages": [...] }` 형식으로 500, 1200, 3000개 메시지 fixture를 생성합니다. 각 메시지는 `[TEST-000001]`부터 연속 번호를 가지며 user와 assistant가 교대로 배치됩니다. `fixtures/verify-bulk-import-fixtures.mjs`는 첫 번호, 마지막 번호, 총 개수, 연속성, 중복과 역할 순서를 검증합니다.
+저장소 루트에서 실행합니다.
 
-`fixtures/run-live-bulk-import.mjs`는 개발용 Marinara 서버에 공식 Chat API로 fixture를 저장한 뒤 message-count와 전체 메시지를 다시 읽어 같은 조건을 검증합니다. 기본적으로 검증한 테스트 Chat은 삭제합니다. `--prime-rate-limit`을 지정하면 실제 서버의 default rate-limit을 먼저 소진해 `Retry-After` 재시도도 검증합니다. 이 디렉터리는 배포 ZIP에 포함하지 않습니다.
+```sh
+node --test marinara-migration-center-full/*-regression.mjs
+```
+
+캐릭터 목록 페이지 처리와 비정상 응답 거부, 페이지 상한, 메시지 저장 요청의 재시도, JSONL 파서, 메시지 정리를 모의 응답과 합성 데이터로 검증합니다.
 
 ## Privacy
 

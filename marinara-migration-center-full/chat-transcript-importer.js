@@ -4,6 +4,7 @@
   const hostMarinara = marinara;
   const MAX_FILE_BYTES = 20 * 1024 * 1024;
   const MAX_MESSAGES = 10_000;
+  const MAX_CHARACTER_PAGES = 10_000;
   const MAX_TOTAL_CONTENT_CHARACTERS = 25_000_000;
   const PREVIEW_LIMIT = 20;
   const MAX_JSONL_ISSUES_SHOWN = 50;
@@ -809,16 +810,42 @@
     return String(data?.name || row?.name || row?.comment || row?.id || "이름 없는 캐릭터");
   }
 
+  async function loadCharacters() {
+    const characters = [];
+    const seenIds = new Set();
+    for (let pageIndex = 0; pageIndex < MAX_CHARACTER_PAGES; pageIndex++) {
+      const offset = characters.length;
+      const page = await apiRequest(offset === 0 ? "/api/characters" : `/api/characters?offset=${offset}`);
+      if (pageIndex === 0 && Array.isArray(page)) return page;
+
+      const { items, limit, offset: receivedOffset, hasMore } = page ?? {};
+      if (
+        !Array.isArray(items) ||
+        !Number.isSafeInteger(limit) || limit < 1 || items.length > limit ||
+        receivedOffset !== offset || typeof hasMore !== "boolean" ||
+        (items.length === 0 && (hasMore || offset > 0))
+      ) {
+        throw new Error("캐릭터 목록의 페이지 응답이 올바르지 않습니다.");
+      }
+
+      for (const character of items) {
+        const id = character?.id;
+        if (typeof id !== "string" || !id.trim() || seenIds.has(id)) {
+          throw new Error("캐릭터 목록에 잘못되거나 중복된 ID가 있습니다.");
+        }
+        seenIds.add(id);
+        characters.push(character);
+      }
+      if (!hasMore) return characters;
+    }
+    throw new Error(`캐릭터 목록이 최대 ${MAX_CHARACTER_PAGES.toLocaleString("ko-KR")}페이지를 초과했습니다.`);
+  }
+
   async function loadChoices() {
-    const [charactersValue, personasValue] = await Promise.all([
-      apiRequest("/api/characters"),
+    const [characters, personasValue] = await Promise.all([
+      loadCharacters(),
       apiRequest("/api/characters/personas/list"),
     ]);
-    const characters = Array.isArray(charactersValue?.items)
-      ? charactersValue.items
-      : Array.isArray(charactersValue)
-        ? charactersValue
-        : [];
     const personas = Array.isArray(personasValue?.items)
       ? personasValue.items
       : Array.isArray(personasValue)
